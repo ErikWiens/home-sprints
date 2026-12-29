@@ -1,0 +1,5 @@
+<div class="row">
+  <div><%= link_to story.title, story, class: "title" %>
+    <div class="meta"><%= render "stories/meta", story: story %><span><%= note %></span></div></div>
+  <div class="meta"><span><%= story.owner&.name || "Unassigned" %></span><b><%= story.points ? pluralize(story.points, "point") : "Unpointed" %></b></div>
+</div>

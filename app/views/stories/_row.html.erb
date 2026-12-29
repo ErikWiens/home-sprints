@@ -1,0 +1,18 @@
+<%# Locals: story, shown (the visible stories in this list), sprints, owners %>
+<div class="row" id="<%= dom_id(story) %>" data-story="<%= story.id %>">
+  <div>
+    <%= link_to story.title, story, class: "title", draggable: false %>
+    <div class="meta"><%= render "stories/meta", story: story %><% unless story.todo? %><span><%= story.status_label %></span><% end %></div>
+  </div>
+  <div class="ctl">
+    <%= form_with model: story, id: "fo-#{story.id}", data: { controller: "autosubmit", action: "change->autosubmit#submit" } do |f| %>
+      <%= f.select :owner_id, options_for_select([ [ "Unassigned", "" ], *owners ], story.owner_id), {}, id: "ow-#{story.id}", "aria-label": "Owner of #{story.title}" %>
+    <% end %>
+    <%= form_with model: story, id: "fp-#{story.id}", class: "p", data: { controller: "autosubmit", action: "change->lists#remember change->autosubmit#submit" } do |f| %>
+      <%= f.select :points, options_for_select([ [ "–", "" ], *Story::POINTS ], story.points), {}, id: "pt-#{story.id}", class: ("none" if story.points.nil?), data: { lists_target: "points" }, "aria-label": "Points for #{story.title}" %>
+    <% end %>
+    <%= form_with url: move_story_path(story), method: :patch, id: "fm-#{story.id}", data: { controller: "autosubmit", action: "change->autosubmit#submit" } do %>
+      <%= select_tag :to, options_for_select([ [ "Move", "" ], *move_options(story, shown, sprints) ], ""), id: "mv-#{story.id}-#{story.updated_at.to_i}-#{shown.index(story)}", "aria-label": "Move #{story.title}" %>
+    <% end %>
+  </div>
+</div>

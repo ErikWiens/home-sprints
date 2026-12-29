@@ -1,0 +1,29 @@
+<% content_for :title, @epic.name %>
+<% content_for :hero do %><h1 class="long"><%= @epic.name %></h1><p><%= points_total(@open) %> open<%= ", archived" if @epic.archived %></p><% end %>
+<div class="split">
+  <div>
+    <section class="list">
+      <div class="head"><h2>Open</h2><span><%= pluralize(@open.size, "story") %></span></div>
+      <% @open.each do |story| %><%= render "stories/line", story: story, note: "#{story.list_name}, #{story.status_label.downcase}" %><% end %>
+      <% unless @epic.archived %>
+        <%= form_with model: Story.new, id: "new-story", class: "line" do |f| %>
+          <%= f.hidden_field :epic_id, value: @epic.id, id: nil %>
+          <%= f.text_field :title, id: "add-#{@open.size}", placeholder: "Add a story to the backlog", "aria-label": "Add a story", required: true, autocomplete: "off" %><button>Add</button>
+        <% end %>
+      <% end %>
+    </section>
+    <section class="list">
+      <div class="head"><h2>Done</h2><span><%= pluralize(@finished.size, "story") %></span></div>
+      <% @finished.each do |story| %><%= render "stories/line", story: story, note: "Done #{story.completed_at.strftime("%b %-d, %Y")}" %><% end %>
+      <% if @finished.empty? %><p class="empty">Nothing finished yet</p><% end %>
+    </section>
+  </div>
+  <div>
+    <%= form_with model: @epic, class: "panel" do |f| %>
+      <%= f.label :name %><%= f.text_field :name, required: true, autocomplete: "off" %>
+      <%= f.label :description, "Notes" %><%= f.text_area :description, rows: 6, placeholder: "Model numbers, warranty dates, phone numbers" %>
+      <%= f.button "Save", class: "go" %>
+    <% end %>
+    <%= button_to @epic.archived ? "Bring back" : "Archive epic", @epic, method: :patch, params: { epic: { archived: !@epic.archived } }, class: "quiet" %>
+  </div>
+</div>

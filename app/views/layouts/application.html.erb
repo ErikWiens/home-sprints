@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= [ content_for(:title), "Home Sprints" ].compact_blank.join(" · ") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="Home Sprints">
+    <meta name="theme-color" content="#ffd84d" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#4a3c08" media="(prefers-color-scheme: dark)">
+    <meta name="turbo-refresh-method" content="morph">
+    <meta name="turbo-refresh-scroll" content="preserve">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="manifest" href="<%= pwa_manifest_path(format: :json) %>">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+  <body <% if authenticated? %>data-controller="refresh" data-action="visibilitychange@document->refresh#run"<% end %>>
+    <header>
+      <% if authenticated? %>
+        <nav>
+          <%= nav_link "Sprint", root_path %>
+          <%= nav_link "Backlog", backlog_path %>
+          <%= nav_link "Epics", epics_path %>
+          <%= nav_link "Past", sprints_path %>
+          <%= nav_link Current.user.name, account_path %>
+        </nav>
+      <% end %>
+      <%= yield :hero %>
+    </header>
+    <main><%= yield %></main>
+    <% if (message = flash[:alert] || flash[:notice]) %>
+      <div class="toast" role="status" data-controller="toast" data-turbo-temporary><%= message %></div>
+    <% end %>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+<% content_for :title, "Sign in" %>
+<% content_for :hero do %><h1>Home Sprints</h1><% end %>
+<%= form_with url: session_path, class: "panel narrow" do |form| %>
+  <%= form.label :email_address, "Email" %>
+  <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username" %>
+  <%= form.label :password %>
+  <%= form.password_field :password, required: true, autocomplete: "current-password", maxlength: 72 %>
+  <%= form.button "Sign in", class: "go" %>
+<% end %>

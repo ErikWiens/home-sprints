@@ -1,0 +1,23 @@
+<%# The Start button and its confirmation. Locals: current, upcoming (a Sprint or nil) %>
+<% number = upcoming&.number || Sprint.next_number
+   unfinished = current ? current.stories.reject(&:done?) : []
+   finished = current ? current.stories.size - unfinished.size : 0
+   all = unfinished + (upcoming ? upcoming.stories.to_a : [])
+   unpointed = all.count { |s| s.points.nil? } %>
+<div class="start" data-controller="dialog">
+  <button type="button" class="go" data-action="dialog#open">Start Sprint <%= number %></button>
+  <dialog data-dialog-target="box" aria-labelledby="start-title">
+    <%= form_with url: start_sprints_path do |form| %>
+      <h2 id="start-title">Start Sprint <%= number %>?</h2>
+      <% if current %>
+        <p>This closes <%= current.name %> with <%= pluralize(finished, "story") %> done.
+          <% if unfinished.any? %><%= pluralize(unfinished.size, "unfinished story") %> (<%= points_total(unfinished) %>) will move into Sprint <%= number %>.<% else %>Nothing is left to carry over.<% end %></p>
+      <% end %>
+      <p>Sprint <%= number %> will hold <b><%= pluralize(all.size, "story") %>, <%= points_total(all) %></b><%= ", with #{unpointed} unpointed" if unpointed > 0 %>, and run <%= short_date(Date.current) %> to <%= short_date(Date.current + Setting.current.sprint_length_days - 1) %>.</p>
+      <%= form.hidden_field :closing, value: current&.id, id: nil %>
+      <label for="start-goal">Goal (optional)</label>
+      <input id="start-goal" name="goal" autocomplete="off">
+      <div class="acts"><button type="button" data-action="dialog#close">Cancel</button><button class="go">Start sprint</button></div>
+    <% end %>
+  </dialog>
+</div>

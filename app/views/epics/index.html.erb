@@ -1,0 +1,13 @@
+<% content_for :title, "Epics" %>
+<% content_for :hero do %><h1>Epics</h1><p>Projects and long-running areas, like a remodel, the car or the garden.</p><% end %>
+<%= form_with model: Epic.new, class: "line tools" do |f| %>
+  <%= f.text_field :name, id: "new-epic-#{@epics.size}", placeholder: "Add an epic", "aria-label": "Epic name", required: true, autocomplete: "off" %><button>Add</button>
+<% end %>
+<% @epics.each do |epic| %>
+  <% left = epic.stories.reject(&:done?) %>
+  <div class="row">
+    <div><%= link_to epic.name, epic, class: "title" %>
+      <div class="meta"><span><i style="background:<%= epic.color %>"></i><%= pluralize(left.size, "open story") %>, <%= points_total(left) %></span><span><%= epic.stories.size - left.size %> done</span><% if epic.archived %><span>Archived</span><% end %></div></div>
+  </div>
+<% end %>
+<% if @epics.empty? %><p class="empty">No epics yet</p><% end %>

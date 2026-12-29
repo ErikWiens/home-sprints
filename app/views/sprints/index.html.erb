@@ -1,0 +1,15 @@
+<% content_for :title, "Past sprints" %>
+<% content_for :hero do %><h1>Past sprints</h1><% end %>
+<%= form_with url: sprints_path, method: :get, class: "tools", id: "filters", data: { controller: "autosubmit", turbo_action: "replace" } do %>
+  <input type="search" id="past-q" name="q" value="<%= @query %>" placeholder="Search finished stories" aria-label="Search finished stories" autocomplete="off"
+    data-action="input->autosubmit#later focus->autosubmit#hold blur->autosubmit#release">
+<% end %>
+<% if @found.empty? %><p class="empty"><%= @query.present? ? "No finished story matches" : "Sprints show up here once the next one is started" %></p><% end %>
+<% @found.each do |sprint, stories| %>
+  <section class="list" id="<%= dom_id(sprint) %>">
+    <div class="head"><h2><%= sprint.name %></h2><span><%= short_date(sprint.starts_on) %> to <%= sprint.closed_on.strftime("%b %-d, %Y") %>, <%= points_total(sprint.stories) %> done</span></div>
+    <% if sprint.goal %><p class="hint"><%= sprint.goal %></p><% end %>
+    <% stories.each do |story| %><%= render "stories/line", story: story, note: "Done #{short_date(story.completed_at.to_date)}" %><% end %>
+    <% if stories.empty? %><p class="empty">Nothing was finished</p><% end %>
+  </section>
+<% end %>

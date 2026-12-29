@@ -1,0 +1,55 @@
+<% content_for :title, @story.title %>
+<% closed = @story.sprint&.closed? %>
+<% content_for :hero do %>
+  <h1 class="long"><%= @story.title %></h1>
+  <p><%= @story.list_name %><%= " (closed)" if closed %>, <%= @story.status_label.downcase %><%= " #{short_date(@story.completed_at.to_date)}" if @story.completed_at %><%= ", carried #{@story.carried_count}×" if @story.carried_count > 0 %></p>
+<% end %>
+<div class="split">
+  <div>
+    <%= form_with model: @story, class: "panel" do |f| %>
+      <%= f.label :title %>
+      <%= f.text_field :title, required: true, autocomplete: "off" %>
+      <%= f.label :description, "Details" %>
+      <%= f.text_area :description, rows: 6 %>
+      <div class="fields">
+        <div><%= f.label :status %><%= f.select :status, Story::STATUS_LABELS.map(&:reverse).reject { |_, s| s == "done" && !@story.done? && !@story.sprint&.active? }, {}, disabled: closed %></div>
+        <div><%= f.label :points %><%= f.select :points, [ [ "Unpointed", "" ], *Story::POINTS ], {}, disabled: closed %></div>
+        <div><%= f.label :owner_id, "Owner" %><%= f.select :owner_id, [ [ "Unassigned", "" ], *owner_options ] %></div>
+        <div><%= f.label :epic_id, "Epic" %><%= f.select :epic_id, [ [ "No epic", "" ], *@epics.map { |e| [ e.name, e.id ] } ] %></div>
+      </div>
+      <%= f.button "Save", class: "go" %>
+    <% end %>
+    <section class="panel">
+      <h2>Comments</h2>
+      <% @story.comments.includes(:user).each do |comment| %>
+        <article id="<%= dom_id(comment) %>">
+          <div class="meta"><b><%= comment.user.name %></b><span><%= comment.created_at.strftime("%b %-d, %Y, %-l:%M %p") %></span>
+            <% if comment.user == Current.user %><%= button_to "Delete", story_comment_path(@story, comment), method: :delete, class: "quiet", form: { data: { turbo_confirm: "Delete this comment?" } } %><% end %></div>
+          <%= simple_format h(comment.body) %>
+        </article>
+      <% end %>
+      <%= form_with model: [ @story, Comment.new ] do |f| %>
+        <%= f.text_area :body, id: "comment-#{@story.comments.size}", rows: 3, required: true, placeholder: "Add a comment", "aria-label": "Add a comment" %>
+        <%= f.button "Comment" %>
+      <% end %>
+    </section>
+  </div>
+  <div>
+    <section class="panel">
+      <h2>Move</h2>
+      <%= form_with url: move_story_path(@story), method: :patch, class: "line" do %>
+        <%= select_tag :to, options_for_select(list_options(@story, [ Sprint.current, *Sprint.upcoming ].compact)), "aria-label": "Move to" %><button>Move</button>
+      <% end %>
+      <% if @story.done? %><p class="hint">Moving a finished story sets it back to To do.</p><% end %>
+    </section>
+    <section class="panel">
+      <h2>History</h2>
+      <ol class="events">
+        <% @story.events.includes(:user).each do |event| %>
+          <li><%= event.user&.name || "Someone" %> <%= event_text(event) %><span><%= event.created_at.strftime("%b %-d, %Y") %></span></li>
+        <% end %>
+      </ol>
+    </section>
+    <%= button_to "Delete story", @story, method: :delete, class: "quiet warn", form: { data: { turbo_confirm: "Delete this story with its comments and history? This can't be undone." } } %>
+  </div>
+</div>
