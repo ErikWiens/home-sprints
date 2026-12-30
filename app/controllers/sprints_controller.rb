@@ -9,6 +9,7 @@ class SprintsController < ApplicationController
     @filter = StoryFilter.new(params)
     @file_counts = StoryFile.counts(all)
     EraseRemovedFilesJob.daily
+    BackupCheckJob.daily
     @total = all.sum { |s| s.points || 0 }
     @finished = all.select(&:done?).sum { |s| s.points || 0 }
     @columns = Story.statuses.keys.index_with { |status| @filter.apply(all).select { |s| s.status == status } }

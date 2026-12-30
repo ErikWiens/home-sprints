@@ -1,5 +1,17 @@
-# Uploaded files. Litestream only copies the database, so before going online
-# these need to move to a storage service such as Cloudflare R2.
+# Uploaded files: Cloudflare R2 online, and this computer's disk otherwise.
+<% if ENV["FILES_BUCKET"].present? %>
+r2:
+  service: S3
+  endpoint: <%= ENV["R2_ENDPOINT"] %>
+  region: auto
+  bucket: <%= ENV["FILES_BUCKET"] %>
+  access_key_id: <%= ENV["FILES_KEY_ID"] %>
+  secret_access_key: <%= ENV["FILES_SECRET"] %>
+  force_path_style: true
+  # R2 doesn't take every checksum the AWS library adds by default.
+  request_checksum_calculation: when_required
+  response_checksum_validation: when_required
+<% end %>
 local:
   service: Disk
   root: <%= Rails.root.join("storage/files") %>

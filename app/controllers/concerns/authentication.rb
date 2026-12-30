@@ -39,11 +39,15 @@ module Authentication
     end
 
     def start_new_session_for(user)
-      user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
+      user.sessions.create!(user_agent: request.user_agent, ip_address: visitor_ip).tap do |session|
         Current.session = session
         cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax }
       end
     end
+
+    # Fly.io puts the visitor's address in its own header. Without it, everyone
+    # could look like the same visitor and share one sign-in limit.
+    def visitor_ip = (request.headers["Fly-Client-IP"] if ENV["FLY_APP_NAME"]) || request.remote_ip
 
     def terminate_session
       Current.session.destroy

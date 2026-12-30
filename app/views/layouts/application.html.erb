@@ -25,6 +25,9 @@
       <% end %>
       <%= yield :hero %>
     </header>
+    <% if authenticated? && (check = BackupCheck.failing) %>
+      <p class="warning" role="alert">The backup check failed on <%= short_date(check.created_at.to_date) %>. Changes may not be backed up until this is fixed. See "When the backup warning shows" in docs/hosting.md.</p>
+    <% end %>
     <main><%= yield %></main>
     <% if (message = flash[:alert] || flash[:notice]) %>
       <div class="toast" role="status" data-controller="toast" data-turbo-temporary><%= message %></div>

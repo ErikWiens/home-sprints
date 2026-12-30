@@ -69,5 +69,5 @@ Rails.application.configure do
   # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 
   # Where uploaded files are kept (see config/storage.yml).
-  config.active_storage.service = :local
+  config.active_storage.service = ENV["FILES_BUCKET"].present? ? :r2 : :local
 end

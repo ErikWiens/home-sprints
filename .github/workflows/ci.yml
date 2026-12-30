@@ -36,6 +36,7 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t home-sprints .
+      - run: docker run --rm --entrypoint litestream home-sprints version
       - name: Start it and wait until it answers
         run: |
           docker run -d --name app -p 8080:80 -e SECRET_KEY_BASE="$(openssl rand -hex 64)" home-sprints

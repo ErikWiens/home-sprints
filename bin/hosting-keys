@@ -1,0 +1,32 @@
+#!/bin/bash -e
+
+# Asks for the Cloudflare R2 keys and stores them in Fly.io as secrets, without
+# showing them or leaving them in the terminal's history. See docs/hosting.md.
+[ -n "$FLY_APP" ] || { echo "Set FLY_APP first. See docs/hosting.md." >&2; exit 1; }
+
+read -rp "R2 endpoint (https://….r2.cloudflarestorage.com): " endpoint
+if [[ ! "$endpoint" =~ ^https://[a-z0-9.]+\.r2\.cloudflarestorage\.com$ ]]; then
+  echo "That should start with https:// and end with .r2.cloudflarestorage.com, with nothing after it." >&2
+  exit 1
+fi
+read -rp "Backups bucket name: " backups
+read -rp "Backups access key ID: " backups_id
+read -rsp "Backups secret access key (hidden): " backups_secret; echo
+read -rp "Files bucket name: " files
+read -rp "Files access key ID: " files_id
+read -rsp "Files secret access key (hidden): " files_secret; echo
+
+for value in "$backups" "$backups_id" "$backups_secret" "$files" "$files_id" "$files_secret"; do
+  [ -n "$value" ] || { echo "Something was left empty. Nothing was saved." >&2; exit 1; }
+done
+[ "$backups" != "$files" ] || { echo "Use two different buckets. Nothing was saved." >&2; exit 1; }
+
+fly secrets import --stage --app "$FLY_APP" <<SECRETS
+R2_ENDPOINT=$endpoint
+BACKUPS_BUCKET=$backups
+BACKUPS_KEY_ID=$backups_id
+BACKUPS_SECRET=$backups_secret
+FILES_BUCKET=$files
+FILES_KEY_ID=$files_id
+FILES_SECRET=$files_secret
+SECRETS

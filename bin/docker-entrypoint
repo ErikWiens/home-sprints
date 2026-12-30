@@ -1,7 +1,40 @@
 #!/bin/bash -e
 
-# If running the rails server then create or migrate existing database
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
+  # On Fly.io, never run without backups or a safe place for files.
+  if [ -n "$FLY_APP_NAME" ]; then
+    for name in SECRET_KEY_BASE R2_ENDPOINT BACKUPS_BUCKET BACKUPS_KEY_ID BACKUPS_SECRET FILES_BUCKET FILES_KEY_ID FILES_SECRET; do
+      if [ -z "${!name}" ]; then
+        echo "$name isn't set, so the app won't start. See docs/hosting.md." >&2
+        exit 1
+      fi
+    done
+  fi
+
+  if [ -n "$BACKUPS_BUCKET" ]; then
+    config="${LITESTREAM_CONFIG:-config/litestream.yml}"
+    database="${LITESTREAM_DATABASE:-/rails/storage/production.sqlite3}"
+
+    # bin/restore-backup leaves an older copy here. Swap it in, and keep the
+    # current database next to it.
+    waiting="$(dirname "$database")/restore.sqlite3"
+    if [ -f "$waiting" ]; then
+      aside="$(dirname "$database")/replaced-$(date -u +%Y%m%d-%H%M%S).sqlite3"
+      for end in "" -wal -shm; do
+        if [ -f "$database$end" ]; then mv "$database$end" "$aside$end"; fi
+      done
+      rm -rf "$(dirname "$database")/.$(basename "$database")-litestream"
+      mv "$waiting" "$database"
+      echo "Restored an older copy. The one it replaced is $aside"
+    fi
+
+    # An empty disk gets the latest backup. If a backup exists but can't be read,
+    # this fails and the app doesn't start, rather than starting empty.
+    litestream restore -config "$config" -if-db-not-exists -if-replica-exists -integrity-check full "$database"
+    ./bin/rails db:prepare
+    exec litestream replicate -config "$config" -exec "$*"
+  fi
+
   ./bin/rails db:prepare
 fi
 
