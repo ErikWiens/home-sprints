@@ -32,14 +32,17 @@ The rules are in `app/models/sprint.rb` and `app/models/story.rb`.
 
 ## Checks
 
+    bin/ci            # everything below, plus an audit of the gems
     bin/rails test
     bin/rubocop
     bin/brakeman
 
+GitHub runs `bin/ci` on every pull request and on `main`, and checks that the production image builds and starts.
+Work on a branch, open a pull request, and merge it once both checks pass.
+
 ## Before putting it online
 
-- Use Ruby 3.3.14 or later. The Dockerfile does; `.ruby-version` (3.3.4) is for local use and has a known
-  critical vulnerability, CVE-2026-132825.
+- When you update Ruby, change `.ruby-version` and the Dockerfile together.
 - Set `SECRET_KEY_BASE`, and keep `/rails/storage` on a persistent disk. It holds the database.
 - Production expects HTTPS in front of the app.
 - Set `TIME_ZONE` if it isn't America/New_York.

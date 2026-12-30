@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run that's still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Tests, style and security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          bundler-cache: true
+      - run: bin/ci
+
+  image:
+    name: Production image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t home-sprints .
+      - name: Start it and wait until it answers
+        run: |
+          docker run -d --name app -p 8080:80 -e SECRET_KEY_BASE="$(openssl rand -hex 64)" home-sprints
+          for _ in $(seq 30); do
+            if curl -fsS -H "X-Forwarded-Proto: https" http://localhost:8080/session/new | grep -q "Sign in"; then
+              echo "The app is up"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs app
+          exit 1
