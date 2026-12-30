@@ -1,0 +1,35 @@
+<% content_for :title, "Settings" %>
+<% content_for :hero do %><h1 class="long"><%= @board.name %></h1><p>Board settings<%= ", archived" if @board.archived? %></p><% end %>
+<div class="split">
+  <%= form_with model: @board, class: "panel" do |f| %>
+    <%= f.label :name %><%= f.text_field :name, required: true, autocomplete: "off" %>
+    <%= f.label :sprint_length_days, "Sprint length, from the next sprint" %>
+    <%= f.select :sprint_length_days, Board::SPRINT_LENGTHS.map { |d| [ pluralize(d / 7, "week"), d ] } %>
+    <br><%= f.button "Save", class: "go" %>
+  <% end %>
+  <div>
+    <section class="panel">
+      <h2>Who can see it</h2>
+      <% @people.each do |person| %>
+        <div class="person"><span><%= person.name %><%= " (you)" if person == Current.user %></span>
+          <% if !@board.home? && person.id != @board.creator_id %>
+            <% if person == Current.user %>
+              <%= button_to "Leave", board_membership_path(@board, person), method: :delete, class: "quiet", form: { data: { turbo_confirm: "Leave #{@board.name}? Your unfinished stories on it become unassigned." } } %>
+            <% elsif @board.managed_by?(Current.user) %>
+              <%= button_to "Remove", board_membership_path(@board, person), method: :delete, class: "quiet", form: { data: { turbo_confirm: "Stop sharing #{@board.name} with #{person.name}? Their unfinished stories on it become unassigned." } } %>
+            <% end %>
+          <% end %></div>
+      <% end %>
+      <% if @board.home? %>
+        <p class="hint">Home is always shared with everyone.</p>
+      <% elsif @board.managed_by?(Current.user) %>
+        <% @others.each do |person| %>
+          <div class="person"><span><%= person.name %></span><%= button_to "Share", board_memberships_path(@board), params: { user_id: person.id } %></div>
+        <% end %>
+      <% end %>
+    </section>
+    <% unless @board.home? %>
+      <%= button_to @board.archived? ? "Bring back" : "Archive board", @board, method: :patch, params: { board: { archived: !@board.archived? } }, class: "quiet" %>
+    <% end %>
+  </div>
+</div>

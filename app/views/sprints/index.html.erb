@@ -1,6 +1,6 @@
 <% content_for :title, "Past sprints" %>
 <% content_for :hero do %><h1>Past sprints</h1><% end %>
-<%= form_with url: sprints_path, method: :get, class: "tools", id: "filters", data: { controller: "autosubmit", turbo_action: "replace" } do %>
+<%= form_with url: board_sprints_path(@board), method: :get, class: "tools", id: "filters", data: { controller: "autosubmit", turbo_action: "replace" } do %>
   <input type="search" id="past-q" name="q" value="<%= @query %>" placeholder="Search finished stories" aria-label="Search finished stories" autocomplete="off"
     data-action="input->autosubmit#later focus->autosubmit#hold blur->autosubmit#release">
 <% end %>

@@ -2,14 +2,14 @@
 <% content_for :hero do %>
   <div class="top">
     <div><h1>Backlog</h1><p><%= @unpointed.zero? ? "Every story is pointed" : "#{pluralize(@unpointed, "story")} still unpointed" %></p></div>
-    <%= form_with model: Setting.current, url: setting_path, method: :patch, data: { controller: "autosubmit", action: "change->autosubmit#submit" } do |f| %>
+    <%= form_with model: @board, data: { controller: "autosubmit", action: "change->autosubmit#submit" } do |f| %>
       <label for="sprint-length">Sprint length, from the next sprint</label>
-      <%= f.select :sprint_length_days, Setting::LENGTHS.map { |d| [ pluralize(d / 7, "week"), d ] }, {}, id: "sprint-length" %>
+      <%= f.select :sprint_length_days, Board::SPRINT_LENGTHS.map { |d| [ pluralize(d / 7, "week"), d ] }, {}, id: "sprint-length" %>
     <% end %>
   </div>
 <% end %>
-<%= render "shared/filters", filter: @filter, url: backlog_path, full: true %>
-<% owners = owner_options %>
+<%= render "shared/filters", filter: @filter, url: board_backlog_path(@board), full: true %>
+<% owners = board_people(@board) %>
 <div data-controller="lists">
   <% @lists.each do |sprint, all| %>
     <% shown = @filter.apply(all)
@@ -23,15 +23,15 @@
           <% if sprint&.future? %>
             <%= button_to "Remove", sprint, method: :delete, class: "quiet", form: { data: { turbo_confirm: ("Remove #{sprint.name}? Its stories go to the top of the backlog." if all.any?) }.compact } %>
           <% end %>
-          <% if sprint && sprint == @next %><%= render "shared/start", current: @sprints.find(&:active?), upcoming: sprint %><% end %>
-          <% if sprint.nil? %><%= button_to "Add a sprint", sprints_path %><% end %>
+          <% if sprint && sprint == @next %><%= render "shared/start", board: @board, current: @sprints.find(&:active?), upcoming: sprint %><% end %>
+          <% if sprint.nil? %><%= button_to "Add a sprint", board_sprints_path(@board) %><% end %>
         </div>
       </div>
       <div class="stories" id="stories-<%= key %>" data-lists-target="list" data-list="list:<%= key %>">
         <%= render partial: "stories/row", collection: shown, as: :story, locals: { shown: shown, sprints: @sprints, owners: owners } %>
       </div>
       <p class="empty"><%= @filter.any? && all.any? ? "No stories match the filters" : "Drag stories here, or use Move" %></p>
-      <%= form_with model: Story.new, id: "new-#{key}", class: "line" do |f| %>
+      <%= form_with model: Story.new, url: board_stories_path(@board), id: "new-#{key}", class: "line" do |f| %>
         <%= f.hidden_field :sprint_id, value: sprint&.id, id: nil %>
         <%= f.text_field :title, id: "add-#{key}-#{all.size}", placeholder: "Add a story", "aria-label": "Add a story to #{sprint&.name || "the backlog"}", required: true, autocomplete: "off" %><button>Add</button>
       <% end %>

@@ -2,6 +2,7 @@ class Story < ApplicationRecord
   POINTS = [ 1, 2, 3, 5, 8, 13 ].freeze
   STATUS_LABELS = { "todo" => "To do", "doing" => "Doing", "waiting" => "Waiting", "done" => "Done" }.freeze
 
+  belongs_to :board
   belongs_to :sprint, optional: true
   belongs_to :epic, optional: true
   belongs_to :owner, class_name: "User", optional: true
@@ -15,11 +16,12 @@ class Story < ApplicationRecord
   normalizes :title, with: ->(t) { t.strip }
   validates :title, presence: true
   validates :points, inclusion: { in: POINTS }, allow_nil: true
+  validate :everything_on_the_same_board
   validate :done_only_in_active_sprint, :closed_sprints_stay_as_they_were
 
   before_validation :reopen_when_moved
   before_save { self.completed_at = done? ? Time.current : nil if status_changed? }
-  before_create { self.position = (Story.where(sprint_id: sprint_id).maximum(:position) || 0) + 1 }
+  before_create { self.position = (siblings.maximum(:position) || 0) + 1 }
   after_create { record("created") }
   after_update :record_changes
 
@@ -34,10 +36,25 @@ class Story < ApplicationRecord
       self.sprint = sprint
       self.status = status if status
       save!
-      list = Story.where(sprint_id: sprint_id).where.not(id: id).order(:position, :id).to_a
+      list = siblings.where.not(id: id).order(:position, :id).to_a
       index = list.index(before) if before
       index = list.index(after)&.+(1) if after
       Story.renumber(list.insert(index || list.size, self))
+    end
+  end
+
+  # Moves the story to the top of another board's backlog. Points, comments and
+  # history come along. Its epic stays behind, because epics belong to one board.
+  def move_to_board!(other)
+    transaction do
+      if sprint&.closed?
+        errors.add(:base, "This story is part of #{sprint.name}, which is closed, so it stays on this board")
+        raise ActiveRecord::RecordInvalid, self
+      end
+      waiting = other.backlog.to_a
+      keep_owner = owner_id && other.memberships.exists?(user_id: owner_id)
+      update!(board: other, sprint: nil, epic: nil, owner: keep_owner ? owner : nil)
+      Story.renumber([ self, *waiting ])
     end
   end
 
@@ -45,6 +62,17 @@ class Story < ApplicationRecord
   def list_name = sprint&.name || "Backlog"
 
   private
+    # The stories in the same list: one sprint, or one board's backlog.
+    def siblings = Story.where(board_id: board_id, sprint_id: sprint_id)
+
+    def everything_on_the_same_board
+      errors.add(:base, "That sprint is on another board") if sprint && sprint.board_id != board_id
+      errors.add(:base, "That epic is on another board") if epic && epic.board_id != board_id
+      if owner_id && (owner_id_changed? || board_id_changed?) && !Membership.exists?(board_id: board_id, user_id: owner_id)
+        errors.add(:base, "That person isn't on this board")
+      end
+    end
+
     def reopen_when_moved
       self.status = :todo if persisted? && sprint_id_changed? && done? && !status_changed?
     end
@@ -69,7 +97,10 @@ class Story < ApplicationRecord
 
     def record_changes
       changes = saved_changes
-      if (ids = changes["sprint_id"])
+      if changes.key?("board_id")
+        # No board names here: the other board may be private to someone.
+        record("board")
+      elsif (ids = changes["sprint_id"])
         from, to = ids.map { |i| i ? Sprint.find(i).name : "Backlog" }
         record(changes.key?("carried_count") ? "carried" : "sprint", from, to)
       end

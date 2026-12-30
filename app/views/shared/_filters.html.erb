@@ -6,8 +6,8 @@
     <input type="search" id="f-q" name="q" value="<%= filter.q %>" placeholder="Search stories" aria-label="Search stories" autocomplete="off"
       data-action="input->autosubmit#later focus->autosubmit#hold blur->autosubmit#release">
   <% end %>
-  <%= select_tag :owner, options_for_select([ [ "Owner", "" ], *owner_options, [ "Unassigned", "none" ] ], filter.owner), id: "f-owner", "aria-label": "Owner" %>
-  <%= select_tag :epic, options_for_select([ [ "Epic", "" ], *Epic.open.pluck(:name, :id) ], filter.epic), id: "f-epic", "aria-label": "Epic" %>
+  <%= select_tag :owner, options_for_select([ [ "Owner", "" ], *board_people(@board), [ "Unassigned", "none" ] ], filter.owner), id: "f-owner", "aria-label": "Owner" %>
+  <%= select_tag :epic, options_for_select([ [ "Epic", "" ], *@board.epics.open.pluck(:name, :id) ], filter.epic), id: "f-epic", "aria-label": "Epic" %>
   <% if full %>
     <%= select_tag :status, options_for_select([ [ "Status", "" ], *Story::STATUS_LABELS.map(&:reverse) ], filter.status), id: "f-status", "aria-label": "Status" %>
   <% end %>

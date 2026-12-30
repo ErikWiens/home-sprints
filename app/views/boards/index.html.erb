@@ -1,0 +1,12 @@
+<% content_for :title, "Boards" %>
+<% content_for :hero do %><h1>Boards</h1><p>Home is your shared week. A side project gets its own backlog, epics and sprints.</p><% end %>
+<%= form_with model: Board.new, class: "line tools" do |f| %>
+  <%= f.text_field :name, id: "new-board-#{@boards.size}", placeholder: "Add a side project", "aria-label": "Board name", required: true, autocomplete: "off" %><button>Add</button>
+<% end %>
+<% @boards.sort_by { |b| b.archived? ? 1 : 0 }.each do |board| %>
+  <div class="row">
+    <div><%= link_to board.name, board_page_path(board), class: "title" %>
+      <div class="meta"><span><%= board.private? ? "Only you" : board.users.map(&:name).sort.to_sentence %></span><% if board.archived? %><span>Archived</span><% end %></div></div>
+    <%= link_to "Settings", board_path(board), "aria-label": "Settings for #{board.name}" %>
+  </div>
+<% end %>

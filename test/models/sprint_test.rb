@@ -2,16 +2,16 @@ require "test_helper"
 
 class SprintTest < ActiveSupport::TestCase
   setup do
-    @one = Sprint.start_next!(closing: nil)
-    @two = Sprint.add!
+    @one = boards(:home).start_next_sprint!(closing: nil)
+    @two = boards(:home).add_sprint!
   end
 
   test "starting carries unfinished stories to the top with their status and points" do
-    done = Story.create!(title: "Done", sprint: @one, points: 3, status: :done)
-    waiting = Story.create!(title: "Waiting", sprint: @one, points: 5, status: :waiting)
-    planned = Story.create!(title: "Planned", sprint: @two)
+    done = boards(:home).stories.create!(title: "Done", sprint: @one, points: 3, status: :done)
+    waiting = boards(:home).stories.create!(title: "Waiting", sprint: @one, points: 5, status: :waiting)
+    planned = boards(:home).stories.create!(title: "Planned", sprint: @two)
 
-    started = Sprint.start_next!(closing: @one, goal: " Go ")
+    started = boards(:home).start_next_sprint!(closing: @one, goal: " Go ")
 
     assert_equal @two, started
     assert started.active?
@@ -27,13 +27,13 @@ class SprintTest < ActiveSupport::TestCase
 
   test "creates the next sprint when none is planned" do
     @two.remove!
-    assert_equal 2, Sprint.start_next!(closing: @one).number
+    assert_equal 2, boards(:home).start_next_sprint!(closing: @one).number
   end
 
   test "starting from an out-of-date page does nothing" do
-    Sprint.start_next!(closing: @one)
-    assert_raises(Sprint::AlreadyStarted) { Sprint.start_next!(closing: @one) }
-    assert_equal @two, Sprint.current
+    boards(:home).start_next_sprint!(closing: @one)
+    assert_raises(Sprint::AlreadyStarted) { boards(:home).start_next_sprint!(closing: @one) }
+    assert_equal @two, boards(:home).current_sprint
     assert_equal 2, Sprint.count
   end
 
@@ -42,21 +42,21 @@ class SprintTest < ActiveSupport::TestCase
   end
 
   test "a new length applies from the next sprint and overdue sprints stay active" do
-    Setting.current.update!(sprint_length_days: 14)
+    boards(:home).update!(sprint_length_days: 14)
     assert_equal 7, @one.reload.length_days
     travel 8.days do
       assert_equal 2, @one.days_overdue
-      assert_equal @one, Sprint.current
-      assert_equal 14, Sprint.start_next!(closing: @one).length_days
-      assert_equal 0, Sprint.current.days_overdue
+      assert_equal @one, boards(:home).current_sprint
+      assert_equal 14, boards(:home).start_next_sprint!(closing: @one).length_days
+      assert_equal 0, boards(:home).current_sprint.days_overdue
     end
   end
 
   test "removing a future sprint puts its stories on top of the backlog" do
-    old = Story.create!(title: "Old")
-    planned = Story.create!(title: "Planned", sprint: @two)
+    old = boards(:home).stories.create!(title: "Old")
+    planned = boards(:home).stories.create!(title: "Planned", sprint: @two)
     @two.remove!
-    assert_equal [ planned, old ], Story.backlog.to_a
+    assert_equal [ planned, old ], boards(:home).backlog.to_a
     assert_raises(ActiveRecord::RecordNotDestroyed) { @one.remove! }
   end
 end

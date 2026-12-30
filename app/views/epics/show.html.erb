@@ -6,7 +6,7 @@
       <div class="head"><h2>Open</h2><span><%= pluralize(@open.size, "story") %></span></div>
       <% @open.each do |story| %><%= render "stories/line", story: story, note: "#{story.list_name}, #{story.status_label.downcase}" %><% end %>
       <% unless @epic.archived %>
-        <%= form_with model: Story.new, id: "new-story", class: "line" do |f| %>
+        <%= form_with model: Story.new, url: board_stories_path(@board), id: "new-story", class: "line" do |f| %>
           <%= f.hidden_field :epic_id, value: @epic.id, id: nil %>
           <%= f.text_field :title, id: "add-#{@open.size}", placeholder: "Add a story to the backlog", "aria-label": "Add a story", required: true, autocomplete: "off" %><button>Add</button>
         <% end %>

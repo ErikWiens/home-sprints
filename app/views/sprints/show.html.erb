@@ -12,19 +12,19 @@
         <p><%= short_date(@sprint.starts_on) %> to <%= short_date(@sprint.ends_on) %>,
           <% if @sprint.days_overdue > 0 %><b><%= pluralize(@sprint.days_overdue, "day") %> overdue</b><% else %>day <%= @sprint.day %> of <%= @sprint.length_days %><% end %></p>
       </div>
-      <%= render "shared/start", current: @sprint, upcoming: Sprint.upcoming.first %>
+      <%= render "shared/start", board: @board, current: @sprint, upcoming: @board.upcoming_sprints.first %>
     </div>
     <div class="bar"><i style="width:<%= @total.zero? ? 0 : (100.0 * @finished / @total).round %>%"></i></div>
     <p class="done"><b><%= @finished %> of <%= pluralize(@total, "point") %> done</b></p>
   <% else %>
     <div class="top">
-      <div><h1>No sprint yet</h1><p>Plan one on the <%= link_to "backlog", backlog_path %>, then start it here.</p></div>
-      <%= render "shared/start", current: nil, upcoming: Sprint.upcoming.first %>
+      <div><h1>No sprint yet</h1><p>Plan one on the <%= link_to "backlog", board_backlog_path(@board) %>, then start it here.</p></div>
+      <%= render "shared/start", board: @board, current: nil, upcoming: @board.upcoming_sprints.first %>
     </div>
   <% end %>
 <% end %>
 <% if @sprint %>
-  <%= render "shared/filters", filter: @filter, url: root_path, full: false %>
+  <%= render "shared/filters", filter: @filter, url: board_page_path(@board), full: false %>
   <div class="board" data-controller="lists">
     <% @columns.each do |status, stories| %>
       <section id="col-<%= status %>">
