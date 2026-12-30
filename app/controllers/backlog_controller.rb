@@ -7,6 +7,7 @@ class BacklogController < ApplicationController
     @sprints = [ @board.current_sprint, *@board.upcoming_sprints ].compact
     @lists = [ *@sprints, nil ].map { |sprint| [ sprint, stories.fetch(sprint&.id, []) ] }
     @unpointed = @lists.sum { |_, list| list.count { |s| s.points.nil? } }
+    @file_counts = StoryFile.counts(@lists.flat_map(&:last))
     @next = @sprints.find(&:future?)
   end
 end

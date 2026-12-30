@@ -34,6 +34,9 @@ module ApplicationHelper
   def event_text(event)
     from, to = event.from_value, event.to_value
     case event.kind
+    when "file_added" then "added #{to}"
+    when "file_removed" then "removed #{to}"
+    when "file_restored" then "restored #{to}"
     when "created" then "added this story"
     when "board" then "moved it to another board"
     when "carried" then "carried it from #{from} to #{to}"

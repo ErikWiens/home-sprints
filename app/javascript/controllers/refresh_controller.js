@@ -9,7 +9,7 @@ export default class extends Controller {
   }
 
   get busy() {
-    if (document.querySelector("dialog[open]")) return true
+    if (document.querySelector("dialog[open], [data-busy]")) return true
     return [...document.querySelectorAll("textarea, input:not([type=hidden])")].some(f => f.value !== f.defaultValue)
   }
 }

@@ -1,0 +1,14 @@
+<% if files.any? %>
+  <ul class="files">
+    <% files.each do |file| %>
+      <li id="<%= dom_id(file) %>">
+        <% if file.image? %>
+          <%= link_to file_path(file), class: "thumb", target: "_blank", rel: "noopener", data: { action: "viewer#open", name: file.filename.to_s } do %><img src="<%= file_path(file) %>" alt="<%= file.filename %>" loading="lazy"><% end %>
+        <% else %>
+          <%= link_to file_path(file), class: "thumb pdf", target: "_blank", rel: "noopener" do %><b><%= file.type_label %></b><span><%= file.filename %></span><small><%= number_to_human_size(file.byte_size) %></small><% end %>
+        <% end %>
+        <% if file.managed_by?(Current.user) %><%= button_to "Remove", file_path(file), method: :delete, class: "quiet", "aria-label": "Remove #{file.filename}" %><% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

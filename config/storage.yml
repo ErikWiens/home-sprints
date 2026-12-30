@@ -1,0 +1,9 @@
+# Uploaded files. Litestream only copies the database, so before going online
+# these need to move to a storage service such as Cloudflare R2.
+local:
+  service: Disk
+  root: <%= Rails.root.join("storage/files") %>
+
+test:
+  service: Disk
+  root: <%= Rails.root.join("tmp/storage") %>

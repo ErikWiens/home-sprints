@@ -67,4 +67,7 @@ Rails.application.configure do
   #
   # Skip DNS rebinding protection for the default health check endpoint.
   # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+
+  # Where uploaded files are kept (see config/storage.yml).
+  config.active_storage.service = :local
 end

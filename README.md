@@ -38,6 +38,16 @@ There is no sign-up page. Add each person from the terminal:
 
 The rules are in `app/models/board.rb`, `app/models/sprint.rb` and `app/models/story.rb`.
 
+## Files
+
+- Stories and comments take JPG, PNG, GIF, WebP and PDF files, up to 25 MB each and 10 at a time.
+- The browser shrinks photos to 2,500 pixels on the long side before upload, which also drops their location data.
+  The original isn't kept.
+- `FilesController` serves every file and checks that the person is on the story's board. Rails' own file addresses
+  are turned off, because they work for anyone who has the link.
+- Removed files can be restored for 30 days. The first time someone opens a sprint each day, older ones are erased.
+- Files are kept in `storage/files`, outside the database, so a database backup doesn't include them.
+
 ## Checks
 
     bin/ci            # everything below, plus an audit of the gems
@@ -54,4 +64,4 @@ Work on a branch, open a pull request, and merge it once both checks pass.
 - Set `SECRET_KEY_BASE`, and keep `/rails/storage` on a persistent disk. It holds the database.
 - Production expects HTTPS in front of the app.
 - Set `TIME_ZONE` if it isn't America/New_York.
-- Set up backups of the database file.
+- Move uploaded files to a storage service (`config/storage.yml`), and set up backups of the database file.

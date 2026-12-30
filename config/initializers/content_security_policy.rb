@@ -1,7 +1,7 @@
 Rails.application.configure do
   config.content_security_policy do |policy|
     policy.default_src :self
-    policy.img_src     :self, :data
+    policy.img_src     :self, :data, :blob # blob: is a chosen photo being shrunk
     policy.object_src  :none
     policy.script_src  :self
     policy.style_src   :self, :unsafe_inline # epic colors and the progress bar use style attributes

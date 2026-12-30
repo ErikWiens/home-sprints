@@ -21,6 +21,10 @@ Rails.application.routes.draw do
     patch :move, on: :member
     patch :transfer, on: :member
     resources :comments, only: %i[create destroy]
+    resources :files, only: :create
+  end
+  resources :files, only: %i[show destroy] do
+    patch :restore, on: :member
   end
 
   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest

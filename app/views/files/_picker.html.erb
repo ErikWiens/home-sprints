@@ -1,0 +1,5 @@
+<%# The input has no name: the upload controller sends the files once photos are shrunk. %>
+<label class="pick">Add images or PDFs
+  <input type="file" multiple accept="image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif,application/pdf"
+    data-upload-target="input" data-action="click->upload#hold cancel->upload#release change->upload#choose"></label>
+<div class="chosen" data-upload-target="list" role="status"></div>

@@ -19,19 +19,39 @@
       </div>
       <%= f.button "Save", class: "go" %>
     <% end %>
-    <section class="panel">
+    <section class="panel" id="files" data-controller="viewer">
+      <h2>Files</h2>
+      <%= render "files/grid", files: @files %>
+      <%= form_with url: story_files_path(@story), id: "add-files", multipart: true, class: "drop",
+            data: { controller: "upload", upload_now_value: true, action: "dragover->upload#over dragleave->upload#leave drop->upload#drop formdata->upload#attach turbo:submit-end->upload#sent turbo:render@document->upload#render" } do %>
+        <%= render "files/picker" %>
+      <% end %>
+      <% if @removed.any? %>
+        <details class="removed"><summary>Recently removed (<%= @removed.size %>)</summary>
+          <% @removed.each do |file| %>
+            <div class="person"><span><%= file.filename %><small>Erased after <%= short_date(file.erased_on) %></small></span><%= button_to "Restore", restore_file_path(file), method: :patch %></div>
+          <% end %>
+        </details>
+      <% end %>
+      <%= render "files/viewer" %>
+    </section>
+    <section class="panel" data-controller="viewer">
       <h2>Comments</h2>
-      <% @story.comments.includes(:user).each do |comment| %>
+      <% @story.comments.includes(:user, files: { file_attachment: :blob }).each do |comment| %>
         <article id="<%= dom_id(comment) %>">
           <div class="meta"><b><%= comment.user.name %></b><span><%= comment.created_at.strftime("%b %-d, %Y, %-l:%M %p") %></span>
             <% if comment.user == Current.user %><%= button_to "Delete", story_comment_path(@story, comment), method: :delete, class: "quiet", form: { data: { turbo_confirm: "Delete this comment?" } } %><% end %></div>
-          <%= simple_format h(comment.body) %>
+          <%= simple_format h(comment.body) if comment.body.present? %>
+          <%= render "files/grid", files: comment.files %>
         </article>
       <% end %>
-      <%= form_with model: [ @story, Comment.new ] do |f| %>
-        <%= f.text_area :body, id: "comment-#{@story.comments.size}", rows: 3, required: true, placeholder: "Add a comment", "aria-label": "Add a comment" %>
-        <%= f.button "Comment" %>
+      <%= form_with model: [ @story, Comment.new ], id: "add-comment", multipart: true, class: "drop",
+            data: { controller: "upload", action: "dragover->upload#over dragleave->upload#leave drop->upload#drop formdata->upload#attach turbo:submit-end->upload#sent turbo:render@document->upload#render" } do |f| %>
+        <%= f.text_area :body, id: "comment-#{@story.comments.size}", rows: 3, required: true, placeholder: "Add a comment", "aria-label": "Add a comment", data: { upload_target: "text" } %>
+        <%= render "files/picker" %>
+        <%= f.button "Comment", data: { upload_target: "submit" } %>
       <% end %>
+      <%= render "files/viewer" %>
     </section>
   </div>
   <div>

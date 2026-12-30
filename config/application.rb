@@ -5,7 +5,7 @@ require "rails"
 require "active_model/railtie"
 require "active_job/railtie"
 require "active_record/railtie"
-# require "active_storage/engine"
+require "active_storage/engine"
 require "action_controller/railtie"
 # require "action_mailer/railtie"
 # require "action_mailbox/engine"
@@ -30,6 +30,14 @@ module HomeSprints
 
     # Decides when "today" starts, which sets sprint dates.
     config.time_zone = ENV.fetch("TIME_ZONE", "America/New_York")
+
+    # Files are only served by FilesController, which checks who is asking. Rails'
+    # own file addresses work for anyone who has the link, so they stay off.
+    config.active_storage.draw_routes = false
+    # Browsers shrink photos before upload, so the server never processes images.
+    config.active_storage.variant_processor = :disabled
+    config.active_storage.analyzers = []
+    config.active_storage.previewers = []
 
     # Configuration for the application, engines, and railties goes here.
     #
