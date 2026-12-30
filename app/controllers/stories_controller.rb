@@ -3,6 +3,8 @@ class StoriesController < ApplicationController
   before_action :set_story, except: :create
 
   def show
+    @files = @story.files.where(comment_id: nil).with_attached_file.to_a
+    @removed = StoryFile.removed.where(story: @story).with_attached_file.order(removed_at: :desc).select { |f| f.managed_by?(Current.user) }
     @epics = @board.epics.open.to_a | [ @story.epic ].compact
     @people = @board.users.order(:name).to_a | [ @story.owner ].compact
     @other_boards = Current.user.boards.open.listed.includes(:memberships).where.not(id: @board.id)

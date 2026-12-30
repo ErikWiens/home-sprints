@@ -7,6 +7,8 @@ class SprintsController < ApplicationController
     @sprint = @board.current_sprint
     all = @sprint ? @sprint.stories.includes(:epic, :owner).to_a : []
     @filter = StoryFilter.new(params)
+    @file_counts = StoryFile.counts(all)
+    EraseRemovedFilesJob.daily
     @total = all.sum { |s| s.points || 0 }
     @finished = all.select(&:done?).sum { |s| s.points || 0 }
     @columns = Story.statuses.keys.index_with { |status| @filter.apply(all).select { |s| s.status == status } }

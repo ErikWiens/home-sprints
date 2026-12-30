@@ -93,3 +93,22 @@ dialog p,dialog label{margin-top:12px;display:block}dialog input{width:100%;marg
 .nav nav{order:3;width:100%}nav a{flex:1;text-align:center;padding-inline:4px}}
 .panel form.line>button{margin-top:0}
 .panel .person button{margin-top:0}
+.files{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+article .files{margin:10px 0 0}
+.files form{margin:0;text-align:center}.panel .files button{min-height:44px;margin:0;font-size:14px}
+.thumb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;aspect-ratio:1;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:var(--card)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.pdf{padding:10px;text-align:center;text-decoration:none}
+.pdf b{background:var(--warn);color:var(--bg);border-radius:5px;padding:2px 8px;font-size:14px}
+.pdf span{font-size:14px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.pdf small,.person small{color:var(--soft);font-size:13px}.person small{display:block}
+.drop{border-radius:9px}.drop.over{outline:3px dashed var(--act);outline-offset:4px}
+.panel .pick{display:flex;align-items:center;justify-content:center;min-height:44px;margin:10px 0 0;padding:8px 14px;border:2px dashed var(--line);border-radius:8px;cursor:pointer;text-align:center}
+.pick:focus-within{outline:3px solid var(--act);outline-offset:2px}
+.panel .pick input{position:absolute;width:1px;height:1px;min-height:0;padding:0;opacity:0;pointer-events:none}
+.chosen>div{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;overflow-wrap:anywhere}.chosen button{margin:0}
+.problem{color:var(--warn);font-weight:600}
+.removed{margin-top:12px}.removed summary{cursor:pointer;min-height:32px;color:var(--soft)}
+.viewer{width:max-content;max-width:calc(100vw - 24px);padding:12px}
+.viewer img{display:block;max-width:100%;max-height:calc(100dvh - 130px);margin:auto;border-radius:6px}
+.viewer .acts{align-items:center;margin-top:10px}

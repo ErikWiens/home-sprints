@@ -6,6 +6,10 @@ class Story < ApplicationRecord
   belongs_to :sprint, optional: true
   belongs_to :epic, optional: true
   belongs_to :owner, class_name: "User", optional: true
+  has_many :files, -> { kept.order(:id) }, class_name: "StoryFile"
+  # Before comments and history go: files stay on disk for 30 days, in case a
+  # backup has to be restored.
+  before_destroy { files.update_all(removed_at: Time.current) }
   has_many :comments, -> { order(:created_at) }, dependent: :destroy
   has_many :events, -> { order(created_at: :desc, id: :desc) }, dependent: :delete_all
 
