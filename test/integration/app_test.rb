@@ -2,14 +2,14 @@ require "test_helper"
 
 class AppTest < ActionDispatch::IntegrationTest
   setup do
-    @sprint = Sprint.start_next!(closing: nil)
-    @epic = Epic.create!(name: "Kitchen")
-    @story = Story.create!(title: "Fix <tap>", sprint: @sprint, epic: @epic)
-    @idea = Story.create!(title: "Paint fence", points: 2)
+    @sprint = boards(:home).start_next_sprint!(closing: nil)
+    @epic = boards(:home).epics.create!(name: "Kitchen")
+    @story = boards(:home).stories.create!(title: "Fix <tap>", sprint: @sprint, epic: @epic)
+    @idea = boards(:home).stories.create!(title: "Paint fence", points: 2)
   end
 
   test "every page and change needs a sign-in" do
-    [ root_path, backlog_path, sprints_path, epics_path, story_path(@story), account_path ].each do |path|
+    [ root_path, board_backlog_path(boards(:home)), board_sprints_path(boards(:home)), board_epics_path(boards(:home)), story_path(@story), account_path ].each do |path|
       get path
       assert_redirected_to new_session_path
     end
@@ -31,13 +31,13 @@ class AppTest < ActionDispatch::IntegrationTest
   test "all pages show" do
     sign_in_as users(:alex)
     @story.update!(status: :done)
-    Sprint.start_next!(closing: @sprint)
-    [ root_path, backlog_path, sprints_path, sprints_path(q: "tap"), epics_path, epic_path(@epic), story_path(@story),
+    boards(:home).start_next_sprint!(closing: @sprint)
+    [ root_path, board_backlog_path(boards(:home)), board_sprints_path(boards(:home)), board_sprints_path(boards(:home), q: "tap"), board_epics_path(boards(:home)), epic_path(@epic), story_path(@story),
       story_path(@idea), account_path, pwa_manifest_path(format: :json) ].each do |path|
       get path
       assert_response :success, path
     end
-    get sprints_path(q: "tap")
+    get board_sprints_path(boards(:home), q: "tap")
     assert_select ".title", text: "Fix <tap>"
   end
 
@@ -51,11 +51,11 @@ class AppTest < ActionDispatch::IntegrationTest
 
   test "filters the backlog" do
     sign_in_as users(:alex)
-    get backlog_path(unpointed: 1)
+    get board_backlog_path(boards(:home), unpointed: 1)
     assert_select ".row .title", { count: 1, text: "Fix <tap>" }
-    get backlog_path(q: "FENCE")
+    get board_backlog_path(boards(:home), q: "FENCE")
     assert_select ".row .title", { count: 1, text: "Paint fence" }
-    get backlog_path(epic: @epic.id, status: "doing")
+    get board_backlog_path(boards(:home), epic: @epic.id, status: "doing")
     assert_select ".row", 0
   end
 
@@ -72,7 +72,7 @@ class AppTest < ActionDispatch::IntegrationTest
 
   test "two people starting at once start only one sprint" do
     sign_in_as users(:alex)
-    2.times { post start_sprints_path, params: { closing: @sprint.id, goal: "Go" } }
+    2.times { post start_board_sprints_path(boards(:home)), params: { closing: @sprint.id, goal: "Go" } }
     assert_equal 2, Sprint.count
     assert_equal "The next sprint was already started. Here it is", flash[:alert]
   end

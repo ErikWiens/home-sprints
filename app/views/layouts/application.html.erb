@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <title><%= [ content_for(:title), "Home Sprints" ].compact_blank.join(" · ") %></title>
+    <title><%= [ content_for(:title), (@board.name if @board&.persisted? && !@board.home?), "Home Sprints" ].compact_blank.join(" · ") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -21,13 +21,7 @@
   <body <% if authenticated? %>data-controller="refresh" data-action="visibilitychange@document->refresh#run"<% end %>>
     <header>
       <% if authenticated? %>
-        <nav>
-          <%= nav_link "Sprint", root_path %>
-          <%= nav_link "Backlog", backlog_path %>
-          <%= nav_link "Epics", epics_path %>
-          <%= nav_link "Past", sprints_path %>
-          <%= nav_link Current.user.name, account_path %>
-        </nav>
+        <%= render "shared/nav" %>
       <% end %>
       <%= yield :hero %>
     </header>

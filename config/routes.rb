@@ -3,16 +3,25 @@ Rails.application.routes.draw do
 
   resource :session, only: %i[new create destroy]
   resource :account, only: %i[show update]
-  resource :setting, only: :update
-  resource :backlog, only: :show, controller: "backlog"
-  resources :sprints, only: %i[index create update destroy] do
-    post :start, on: :collection
+
+  resources :boards, only: %i[index show create update] do
+    get :sprint, to: "sprints#show"
+    resource :backlog, only: :show, controller: "backlog"
+    resources :sprints, only: %i[index create] do
+      post :start, on: :collection
+    end
+    resources :epics, only: %i[index create]
+    resources :stories, only: :create
+    resources :memberships, only: %i[create destroy]
   end
-  resources :stories, only: %i[show create update destroy] do
+
+  resources :sprints, only: %i[update destroy]
+  resources :epics, only: %i[show update]
+  resources :stories, only: %i[show update destroy] do
     patch :move, on: :member
+    patch :transfer, on: :member
     resources :comments, only: %i[create destroy]
   end
-  resources :epics, only: %i[index show create update]
 
   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   get "up" => "rails/health#show", as: :rails_health_check

@@ -7,7 +7,14 @@ module ApplicationHelper
 
   def points_total(stories) = pluralize(stories.sum { |s| s.points || 0 }, "point")
 
-  def owner_options = User.order(:name).pluck(:name, :id)
+  def board_people(board) = board.users.order(:name).pluck(:name, :id)
+
+  def board_audience(board)
+    if board.home? then "everyone"
+    elsif board.private? then "only you"
+    else "shared"
+    end
+  end
 
   # Moves offered for a story, given the stories shown around it.
   def move_options(story, shown, sprints)
@@ -28,6 +35,7 @@ module ApplicationHelper
     from, to = event.from_value, event.to_value
     case event.kind
     when "created" then "added this story"
+    when "board" then "moved it to another board"
     when "carried" then "carried it from #{from} to #{to}"
     when "sprint" then "moved it from #{from} to #{to}"
     when "status" then "changed status from #{from} to #{to}"

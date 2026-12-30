@@ -1,9 +1,10 @@
 class SprintsController < ApplicationController
+  before_action :set_board, except: %i[update destroy]
   before_action :set_sprint, only: %i[update destroy]
 
   # The active sprint's board.
   def show
-    @sprint = Sprint.current
+    @sprint = @board.current_sprint
     all = @sprint ? @sprint.stories.includes(:epic, :owner).to_a : []
     @filter = StoryFilter.new(params)
     @total = all.sum { |s| s.points || 0 }
@@ -14,7 +15,7 @@ class SprintsController < ApplicationController
   # Past sprints, with a search over finished stories.
   def index
     @query = params[:q].to_s.strip
-    @sprints = Sprint.closed.order(number: :desc).includes(stories: %i[epic owner])
+    @sprints = @board.sprints.closed.order(number: :desc).includes(stories: %i[epic owner])
     @found = @sprints.index_with do |sprint|
       sprint.stories.select { |s| @query.empty? || s.title.downcase.include?(@query.downcase) }
     end
@@ -22,7 +23,7 @@ class SprintsController < ApplicationController
   end
 
   def create
-    back notice: "#{Sprint.add!.name} added"
+    back notice: "#{@board.add_sprint!.name} added"
   end
 
   def update
@@ -34,17 +35,15 @@ class SprintsController < ApplicationController
   def destroy
     @sprint.remove!
     back notice: "#{@sprint.name} removed. Its stories are at the top of the backlog"
-  rescue ActiveRecord::RecordNotDestroyed => e
-    back alert: e.message
   end
 
   def start
-    sprint = Sprint.start_next!(closing: Sprint.find_by(id: params[:closing]), goal: params[:goal])
-    redirect_to root_path, notice: "#{sprint.name} started", status: :see_other
+    sprint = @board.start_next_sprint!(closing: @board.sprints.find_by(id: params[:closing]), goal: params[:goal])
+    redirect_to board_page_path(@board), notice: "#{sprint.name} started", status: :see_other
   rescue Sprint::AlreadyStarted
-    redirect_to root_path, alert: "The next sprint was already started. Here it is", status: :see_other
+    redirect_to board_page_path(@board), alert: "The next sprint was already started. Here it is", status: :see_other
   end
 
   private
-    def set_sprint = @sprint = Sprint.find(params[:id])
+    def set_sprint = @sprint = Current.user.sprints.find(params[:id])
 end

@@ -1,0 +1,20 @@
+<%# On pages that aren't about one board, the links lead to Home. %>
+<% board = @board&.persisted? ? @board : Current.user.boards.find_by!(home: true) %>
+<div class="nav">
+  <details class="menu" id="board-menu" data-controller="menu" data-action="click@window->menu#outside keydown.esc->menu#close">
+    <summary aria-label="Boards. Current: <%= board.name %>"><span><%= board.name %></span></summary>
+    <div>
+      <% Current.user.boards.open.listed.includes(:memberships).each do |b| %>
+        <%= link_to board_page_path(b), "aria-current": ("true" if b == board) do %><b><%= b.name %></b><small><%= board_audience(b).upcase_first %></small><% end %>
+      <% end %>
+      <%= link_to "All boards", boards_path, class: "all" %>
+    </div>
+  </details>
+  <nav>
+    <%= nav_link "Sprint", board_page_path(board) %>
+    <%= nav_link "Backlog", board_backlog_path(board) %>
+    <%= nav_link "Epics", board_epics_path(board) %>
+    <%= nav_link "Past", board_sprints_path(board) %>
+  </nav>
+  <%= link_to Current.user.name, account_path, class: "me", "aria-current": ("page" if current_page?(account_path)) %>
+</div>

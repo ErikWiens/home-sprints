@@ -1,7 +1,7 @@
 # Home Sprints
 
 A small Jira-style tracker for two people: stories, epics, a backlog, planned sprints and a sprint board.
-Rails 8.1, one SQLite file, no other services.
+It has a shared Home board and separate boards for side projects. Rails 8.1, one SQLite file, no other services.
 
 ## Run it on your computer
 
@@ -19,16 +19,24 @@ There is no sign-up page. Add each person from the terminal:
     bin/rails users:add
     bin/rails users:password   # when someone is locked out
 
+## Boards
+
+- Home is shared with everyone who can sign in. The app opens there.
+- Any other board has its own backlog, epics, sprints and sprint length. Only its creator sees it until they share it.
+- "Private" means hidden in the app. Whoever can read the database file can read every board.
+- Look records up through the signed-in person (`Current.user.stories`, `Current.user.boards`), never `Story.find`,
+  so private boards stay private.
+
 ## How sprints work
 
-- One sprint is active at a time. The database enforces this.
+- Each board has at most one active sprint. The database enforces this.
 - The next sprint starts only when someone presses Start. That closes the active sprint and moves its unfinished
   stories to the top of the new one, with their status and points.
-- Future sprints have an order but no dates. Dates are set at the start, from the sprint length in the backlog header.
+- Future sprints have an order but no dates. Dates are set at the start, from the sprint length of the board.
 - Only a story in the active sprint can be marked done. Moving a finished story reopens it.
 - Status and points can't change once a sprint is closed.
 
-The rules are in `app/models/sprint.rb` and `app/models/story.rb`.
+The rules are in `app/models/board.rb`, `app/models/sprint.rb` and `app/models/story.rb`.
 
 ## Checks
 

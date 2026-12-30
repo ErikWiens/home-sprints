@@ -2,7 +2,7 @@
 <% closed = @story.sprint&.closed? %>
 <% content_for :hero do %>
   <h1 class="long"><%= @story.title %></h1>
-  <p><%= @story.list_name %><%= " (closed)" if closed %>, <%= @story.status_label.downcase %><%= " #{short_date(@story.completed_at.to_date)}" if @story.completed_at %><%= ", carried #{@story.carried_count}×" if @story.carried_count > 0 %></p>
+  <p><%= "#{@board.name}, " unless @board.home? %><%= @story.list_name %><%= " (closed)" if closed %>, <%= @story.status_label.downcase %><%= " #{short_date(@story.completed_at.to_date)}" if @story.completed_at %><%= ", carried #{@story.carried_count}×" if @story.carried_count > 0 %></p>
 <% end %>
 <div class="split">
   <div>
@@ -14,7 +14,7 @@
       <div class="fields">
         <div><%= f.label :status %><%= f.select :status, Story::STATUS_LABELS.map(&:reverse).reject { |_, s| s == "done" && !@story.done? && !@story.sprint&.active? }, {}, disabled: closed %></div>
         <div><%= f.label :points %><%= f.select :points, [ [ "Unpointed", "" ], *Story::POINTS ], {}, disabled: closed %></div>
-        <div><%= f.label :owner_id, "Owner" %><%= f.select :owner_id, [ [ "Unassigned", "" ], *owner_options ] %></div>
+        <div><%= f.label :owner_id, "Owner" %><%= f.select :owner_id, [ [ "Unassigned", "" ], *@people.map { |u| [ u.name, u.id ] } ] %></div>
         <div><%= f.label :epic_id, "Epic" %><%= f.select :epic_id, [ [ "No epic", "" ], *@epics.map { |e| [ e.name, e.id ] } ] %></div>
       </div>
       <%= f.button "Save", class: "go" %>
@@ -38,9 +38,14 @@
     <section class="panel">
       <h2>Move</h2>
       <%= form_with url: move_story_path(@story), method: :patch, class: "line" do %>
-        <%= select_tag :to, options_for_select(list_options(@story, [ Sprint.current, *Sprint.upcoming ].compact)), "aria-label": "Move to" %><button>Move</button>
+        <%= select_tag :to, options_for_select(list_options(@story, [ @board.current_sprint, *@board.upcoming_sprints ].compact)), "aria-label": "Move to" %><button>Move</button>
       <% end %>
       <% if @story.done? %><p class="hint">Moving a finished story sets it back to To do.</p><% end %>
+      <% if @other_boards.any? && !closed %>
+        <%= form_with url: transfer_story_path(@story), method: :patch, class: "line gap", data: { turbo_confirm: "Move this story to another board? Whoever can see that board will see its comments and history, and nobody else will. It leaves its epic behind." } do %>
+          <%= select_tag :board, options_for_select(@other_boards.map { |b| [ "#{b.name} (#{board_audience(b)})", b.id ] }), "aria-label": "Move to another board" %><button>Move</button>
+        <% end %>
+      <% end %>
     </section>
     <section class="panel">
       <h2>History</h2>
