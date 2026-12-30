@@ -1,13 +1,8 @@
 # syntax=docker/dockerfile:1
 # check=error=true
 
-# This Dockerfile is designed for production, not development. Use with Kamal or build'n'run by hand:
-# docker build -t home_sprints .
-# docker run -d -p 80:80 -e RAILS_MASTER_KEY=<value from config/master.key> --name home_sprints home_sprints
+# The production image. Fly.io builds it on deploy (see docs/hosting.md).
 
-# For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
-
-# Make sure RUBY_VERSION matches the Ruby version in .ruby-version
 # Keep this the same as .ruby-version.
 ARG RUBY_VERSION=3.3.14
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
@@ -20,6 +15,19 @@ RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y curl libjemalloc2 sqlite3 && \
     ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
+
+# Litestream backs up the database. The checksums are from its GitHub release.
+ARG LITESTREAM_VERSION=0.5.21
+RUN set -e; \
+    case "$(dpkg --print-architecture)" in \
+      amd64) arch=x86_64; sum=c6bf22d41d4d33a1b7bdcab72babba74f412d20b3404ac4079dd32902c914cb6 ;; \
+      arm64) arch=arm64; sum=9633042e7586712b44412c8e4326175cb27ffd23f44696a2cea82100685be066 ;; \
+      *) echo "No Litestream for this processor" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL -o /tmp/litestream.tar.gz "https://github.com/benbjohnson/litestream/releases/download/v${LITESTREAM_VERSION}/litestream-${LITESTREAM_VERSION}-linux-${arch}.tar.gz"; \
+    echo "${sum}  /tmp/litestream.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/litestream.tar.gz -C /usr/local/bin litestream; \
+    rm /tmp/litestream.tar.gz
 
 # Set production environment variables and enable jemalloc for reduced memory usage and latency.
 ENV RAILS_ENV="production" \

@@ -112,3 +112,4 @@ article .files{margin:10px 0 0}
 .viewer{width:max-content;max-width:calc(100vw - 24px);padding:12px}
 .viewer img{display:block;max-width:100%;max-height:calc(100dvh - 130px);margin:auto;border-radius:6px}
 .viewer .acts{align-items:center;margin-top:10px}
+.warning{margin:0;padding:12px 20px;background:var(--warn);color:var(--bg);font-weight:600}

@@ -1,7 +1,7 @@
 # Home Sprints
 
 A small Jira-style tracker for two people: stories, epics, a backlog, planned sprints and a sprint board.
-It has a shared Home board and separate boards for side projects. Rails 8.1, one SQLite file, no other services.
+It has a shared Home board and separate boards for side projects. Rails 8.1, one SQLite file.
 
 ## Run it on your computer
 
@@ -46,7 +46,8 @@ The rules are in `app/models/board.rb`, `app/models/sprint.rb` and `app/models/s
 - `FilesController` serves every file and checks that the person is on the story's board. Rails' own file addresses
   are turned off, because they work for anyone who has the link.
 - Removed files can be restored for 30 days. The first time someone opens a sprint each day, older ones are erased.
-- Files are kept in `storage/files`, outside the database, so a database backup doesn't include them.
+- On your computer, files are kept in `storage/files`. Online, they're in Cloudflare R2. Database backups don't include
+  them.
 
 ## Checks
 
@@ -58,10 +59,9 @@ The rules are in `app/models/board.rb`, `app/models/sprint.rb` and `app/models/s
 GitHub runs `bin/ci` on every pull request and on `main`, and checks that the production image builds and starts.
 Work on a branch, open a pull request, and merge it once both checks pass.
 
-## Before putting it online
+## Putting it online
+
+[docs/hosting.md](docs/hosting.md) has the steps for Fly.io and Cloudflare R2, plus deploying, backups and restoring.
 
 - When you update Ruby, change `.ruby-version` and the Dockerfile together.
-- Set `SECRET_KEY_BASE`, and keep `/rails/storage` on a persistent disk. It holds the database.
-- Production expects HTTPS in front of the app.
-- Set `TIME_ZONE` if it isn't America/New_York.
-- Move uploaded files to a storage service (`config/storage.yml`), and set up backups of the database file.
+- When you update Litestream, change its version and both checksums in the Dockerfile.

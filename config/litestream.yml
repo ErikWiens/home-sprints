@@ -1,0 +1,18 @@
+# Copies the database to Cloudflare R2 while the app runs. bin/docker-entrypoint
+# starts it, and restores from it when the disk is empty. See docs/hosting.md.
+dbs:
+  - path: /rails/storage/production.sqlite3
+    replica:
+      type: s3
+      endpoint: ${R2_ENDPOINT}
+      region: auto
+      bucket: ${BACKUPS_BUCKET}
+      path: database
+      access-key-id: ${BACKUPS_KEY_ID}
+      secret-access-key: ${BACKUPS_SECRET}
+      sync-interval: 10s
+
+# Enough to go back to a moment in the last 30 days.
+snapshot:
+  interval: 24h
+  retention: 720h

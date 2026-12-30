@@ -1,0 +1,35 @@
+# Fly.io settings. docs/hosting.md has the steps. The app's name isn't here:
+# set FLY_APP in the terminal instead, so it stays out of this public repo.
+primary_region = "iad"
+kill_signal = "SIGINT"
+kill_timeout = "30s" # time to send the last changes to the backup
+swap_size_mb = 512
+
+[env]
+  HTTP_PORT = "8080" # the app doesn't run as root, so it can't use port 80
+  TIME_ZONE = "America/New_York"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = false
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/up"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "30s"
+
+# One disk means one server. Never scale past one: each would have its own data.
+[mounts]
+  source = "storage"
+  destination = "/rails/storage"
+  initial_size = "1gb"
+  snapshot_retention = 14
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

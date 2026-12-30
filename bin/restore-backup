@@ -1,0 +1,23 @@
+#!/bin/bash -e
+
+# Gets the database ready to go back to an earlier moment (UTC):
+#
+#   bin/restore-backup 2027-01-05T14:00:00Z
+#
+# Nothing changes until the app restarts. See docs/hosting.md.
+cd "$(dirname "$0")/.."
+
+if [[ ! "$1" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then
+  echo "Give a moment in UTC, like 2027-01-05T14:00:00Z" >&2
+  exit 1
+fi
+
+config="${LITESTREAM_CONFIG:-config/litestream.yml}"
+database="${LITESTREAM_DATABASE:-/rails/storage/production.sqlite3}"
+folder="$(dirname "$database")"
+
+rm -f "$folder"/restoring.sqlite3 "$folder"/restore.sqlite3
+litestream restore -config "$config" -timestamp "$1" -integrity-check full -o "$folder/restoring.sqlite3" "$database"
+sqlite3 "file:$folder/restoring.sqlite3?immutable=1" "SELECT 'Ready: ' || count(*) || ' stories, last changed ' || coalesce(max(updated_at), 'never') || ' UTC' FROM stories"
+mv "$folder/restoring.sqlite3" "$folder/restore.sqlite3"
+echo "Restart the app to use it. To cancel, delete $folder/restore.sqlite3"
